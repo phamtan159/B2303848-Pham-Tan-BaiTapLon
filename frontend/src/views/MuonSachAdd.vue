@@ -1,0 +1,7 @@
+<template>
+  <div class="page">
+    <h4>Thêm mới Mượn sách</h4>
+    <p>Tính năng này sẽ được cập nhật sớm.</p>
+    <router-link :to="{ name: 'muonsach.book' }">Quay lại danh sách</router-link>
+  </div>
+</template>
