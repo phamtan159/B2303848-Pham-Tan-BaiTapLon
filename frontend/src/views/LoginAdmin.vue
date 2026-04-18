@@ -29,8 +29,15 @@ export default {
   methods: {
     async handleLogin() {
       try {
-        const user = await NhanVienService.login(this.credentials);
-        localStorage.setItem("user", JSON.stringify({ ...user, role: "admin" }));
+        const response = await NhanVienService.login(this.credentials);
+        // response = { token: "...", user: { MSNV, HoTenNV, email, role } }
+        localStorage.setItem("user", JSON.stringify({
+          token: response.token,
+          MSNV: response.user.MSNV,
+          HoTenNV: response.user.HoTenNV,
+          email: response.user.email,
+          role: response.user.role || "admin"
+        }));
         this.$router.push({ name: "home" });
         alert("Đăng nhập Admin thành công!");
       } catch (e) {

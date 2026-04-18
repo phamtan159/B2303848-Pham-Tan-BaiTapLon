@@ -1,18 +1,21 @@
 const express = require("express");
 const nhanvien = require("../controllers/nhanvien.controller");
+const auth = require("../controllers/auth.controller");
 
 const router = express.Router();
 
-router.route("/")
-    .get(nhanvien.findAll)
-    .post(nhanvien.create)
-    .delete(nhanvien.deleteAll);
+const adminOnly = [auth.verifyToken, auth.authorize(["Admin"])];
 
-router.post("/login", nhanvien.login);
+router.route("/login").post(auth.loginAdmin);
+
+router.route("/")
+    .get(adminOnly, nhanvien.findAll)
+    .post(adminOnly, nhanvien.create)
+    .delete(adminOnly, nhanvien.deleteAll);
 
 router.route("/:id")
-    .get(nhanvien.findOne)
-    .put(nhanvien.update)
-    .delete(nhanvien.delete);
+    .get(adminOnly, nhanvien.findOne)
+    .put(adminOnly, nhanvien.update)
+    .delete(adminOnly, nhanvien.delete);
 
 module.exports = router;

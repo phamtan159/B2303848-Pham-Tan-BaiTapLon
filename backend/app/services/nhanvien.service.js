@@ -13,6 +13,7 @@ class NhanVienService {
             ChucVu: payload.ChucVu,
             DiaChi: payload.DiaChi,
             SoDienThoai: payload.SoDienThoai,
+            email: payload.email,
         };
         Object.keys(nv).forEach(
             (key) => nv[key] === undefined && delete nv[key]
@@ -30,9 +31,12 @@ class NhanVienService {
         return result.value || result;
     }
 
-    async find(filter) {
-        const cursor = await this.NhanVien.find(filter);
-        return await cursor.toArray();
+    async find(filter, options = {}) {
+        const { limit = 0, skip = 0 } = options;
+        const cursor = this.NhanVien.find(filter).limit(limit).skip(skip);
+        const documents = await cursor.toArray();
+        const total = await this.NhanVien.countDocuments(filter);
+        return { documents, total };
     }
 
     async findById(id) {

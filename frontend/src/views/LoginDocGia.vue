@@ -32,8 +32,17 @@ export default {
   methods: {
     async handleLogin() {
       try {
-        const user = await DocGiaService.login(this.credentials);
-        localStorage.setItem("user", JSON.stringify({ ...user, role: "reader" }));
+        const response = await DocGiaService.login(this.credentials);
+        // response = { token: "...", user: { MaDocGia, DienThoai, HoLot, Ten, email, role } }
+        localStorage.setItem("user", JSON.stringify({
+          token: response.token,
+          MaDocGia: response.user.MaDocGia,
+          DienThoai: response.user.DienThoai,
+          HoLot: response.user.HoLot,
+          Ten: response.user.Ten,
+          email: response.user.email,
+          role: response.user.role || "DocGia"
+        }));
         this.$router.push({ name: "home" });
         alert("Đăng nhập Độc giả thành công!");
       } catch (e) {

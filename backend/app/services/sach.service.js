@@ -32,15 +32,18 @@ class SachService {
         return result.value || result;
     }
 
-    async find(filter) {
-        const cursor = await this.Sach.find(filter);
-        return await cursor.toArray();
+    async find(filter, options = {}) {
+        const { limit = 0, skip = 0 } = options;
+        const cursor = this.Sach.find(filter).limit(limit).skip(skip);
+        const documents = await cursor.toArray();
+        const total = await this.Sach.countDocuments(filter);
+        return { documents, total };
     }
 
-    async findByName(name) {
+    async findByName(name, options = {}) {
         return await this.find({
             TenSach: { $regex: new RegExp(name), $options: "i" },
-        });
+        }, options);
     }
 
     async findById(id) {

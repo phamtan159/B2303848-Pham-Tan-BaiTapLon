@@ -1,98 +1,120 @@
-# Xây dựng Website Quản lý Mượn Sách (MEVN Stack)
+# Kế hoạch Triển khai Dự án Quản lý Thư viện (CT449)
 
-Dựa trên file `General.md` và code pattern của dự án contactbook hiện tại, xây dựng fullstack application quản lý mượn sách với cùng kiến trúc và coding style.
+Dựa trên tài liệu `bao-cao-du-an-quan-ly-thu-vien-ct44901.docx`, kế hoạch này chi tiết hóa các bước thực hiện để hoàn thiện hệ thống theo đúng mô tả.
 
-## Tổng quan
+## 1. Kiến trúc Hệ thống
+- **Frontend:** Vue.js 3, Vite, Bootstrap, Axios.
+- **Backend:** Node.js, Express, MongoDB.
+- **Database:** MongoDB (tên DB gợi ý: `LibraryManagement`).
 
-Dự án gồm **Backend** (Node.js + Express + MongoDB) và **Frontend** (Vue 3 + Vite + Bootstrap), đặt trong folder `d:\Baihoc\thuchanh\baitaplon\`.
+## 2. Thiết kế Cơ sở dữ liệu (MongoDB Collections)
 
-## Proposed Changes
+### Bảng Sách (sach)
+| Thuộc tính | Kiểu | Mô tả |
+| :--- | :--- | :--- |
+| `_id` | ObjectId | Khóa chính |
+| `MaSach` | String | Mã sách (duy nhất) |
+| `TenSach` | String | Tên sách |
+| `DonGia` | Number | Đơn giá |
+| `SoQuyen` | Number | Số lượng hiện có |
+| `NamXuatBan` | Number | Năm xuất bản |
+| `MaNXB` | ObjectId | Tham chiếu đến bảng Nhà xuất bản |
+| `NguonGoc` | String | Tác giả / Nguồn gốc |
 
-### Backend (`baitaplon/backend/`)
+### Bảng Nhà Xuất Bản (nhaxuatban)
+| Thuộc tính | Kiểu | Mô tả |
+| :--- | :--- | :--- |
+| `_id` | ObjectId | Khóa chính |
+| `MaNXB` | String | Mã NXB (duy nhất) |
+| `TenNXB` | String | Tên nhà xuất bản |
+| `DiaChi` | String | Địa chỉ |
 
-Cấu trúc tương tự `backend_part2/contact_book`:
+### Bảng Độc Giả (docgia)
+| Thuộc tính | Kiểu | Mô tả |
+| :--- | :--- | :--- |
+| `_id` | ObjectId | Khóa chính |
+| `MaDocGia` | String | Mã độc giả (duy nhất) |
+| `HoLot` | String | Họ lót |
+| `Ten` | String | Tên |
+| `NgaySinh` | Date | Ngày sinh |
+| `Phai` | String | Giới tính |
+| `DiaChi` | String | Địa chỉ |
+| `DienThoai` | String | Số điện thoại |
+| `Email` | String | Email (dùng để xác thực) |
 
-#### [NEW] `server.js` - Entry point, kết nối MongoDB rồi start server
-#### [NEW] `app.js` - Express app setup, cors, routes, error handling
-#### [NEW] `package.json` - Dependencies: express, cors, mongodb, nodemon
-#### [NEW] `app/config/index.js` - Port & MongoDB URI config (`quanlymuonsach` DB)
-#### [NEW] `app/utils/mongodb.util.js` - MongoDB singleton connection
-#### [NEW] `app/api-error.js` - Custom ApiError class
+### Bảng Nhân Viên (nhanvien)
+| Thuộc tính | Kiểu | Mô tả |
+| :--- | :--- | :--- |
+| `MSNV` | String | Mã nhân viên (Khóa chính) |
+| `HoTenNV` | String | Họ tên nhân viên |
+| `Password` | String | Mật khẩu |
+| `ChucVu` | String | Chức vụ |
+| `DiaChi` | String | Địa chỉ |
+| `SoDienThoai` | String | Số điện thoại |
 
-**Services (app/services/):**
-#### [NEW] `sach.service.js` - CRUD sách (tên, đơn giá, số quyển, năm XB, mã NXB, tác giả)
-#### [NEW] `docgia.service.js` - CRUD độc giả (họ tên, ngày sinh, giới tính, địa chỉ, ĐT)
-#### [NEW] `nhaxuatban.service.js` - CRUD nhà xuất bản (tên, địa chỉ)
-#### [NEW] `theodoimuonsach.service.js` - CRUD theo dõi mượn sách (mã ĐG, mã sách, ngày mượn, ngày trả)
-#### [NEW] `nhanvien.service.js` - CRUD nhân viên/admin (họ tên, mật khẩu, chức vụ, địa chỉ, SĐT)
-
-**Controllers (app/controllers/):**
-#### [NEW] `sach.controller.js`
-#### [NEW] `docgia.controller.js`
-#### [NEW] `nhaxuatban.controller.js`
-#### [NEW] `theodoimuonsach.controller.js`
-#### [NEW] `nhanvien.controller.js`
-
-**Routes (app/routes/):**
-#### [NEW] `sach.route.js` - `/api/sach`
-#### [NEW] `docgia.route.js` - `/api/docgia`
-#### [NEW] `nhaxuatban.route.js` - `/api/nhaxuatban`
-#### [NEW] `theodoimuonsach.route.js` - `/api/muonsach`
-#### [NEW] `nhanvien.route.js` - `/api/nhanvien`
+### Bảng Theo Dõi Mượn Sách (muonsach)
+| Thuộc tính | Kiểu | Mô tả |
+| :--- | :--- | :--- |
+| `_id` | ObjectId | Khóa chính |
+| `MaDocGia` | ObjectId | Tham chiếu Độc giả |
+| `MaSach` | ObjectId | Tham chiếu Sách |
+| `NgayMuon` | Date | Ngày mượn |
+| `NgayTra` | Date | Ngày trả |
+| `TrangThai` | String | 1 trong 5 trạng thái (xem bên dưới) |
 
 ---
 
-### Frontend (`baitaplon/frontend/`)
+## 3. Các Chức năng Chính
 
-Cấu trúc tương tự `contactbook-frontend`:
+### 3.1. Phân hệ Quản trị (Admin/Staff)
+- **Đăng nhập:** Truy cập trang quản trị bằng tài khoản nhân viên.
+- **Quản lý Sách:** CRUD thông tin sách, theo dõi số lượng tồn.
+- **Quản lý NXB:** CRUD nhà xuất bản.
+- **Quản lý Độc giả:** Xem và chỉnh sửa thông tin độc giả.
+- **Quản lý Mượn sách:**
+  - Tạo đơn mượn trực tiếp tại quầy.
+  - Cập nhật trạng thái đơn mượn (5 trạng thái):
+    1. **Chờ xác nhận:** Khi người dùng gửi yêu cầu từ web.
+    2. **Đã mượn:** Admin đã xác nhận hoặc khởi tạo đơn mượn.
+    3. **Đã trả:** Khi độc giả trả sách.
+    4. **Trễ hạn:** Hệ thống tự động/Admin cập nhật nếu quá `NgayTra`.
+    5. **Đã hủy:** Hủy yêu cầu mượn.
+- **Gửi Email thông báo:** Tự động gửi mail khi:
+  - Admin xác nhận đơn mượn.
+  - Sách bị trễ hạn.
 
-#### [NEW] `index.html`, `vite.config.js`, `package.json`
-#### [NEW] `src/main.js` - Bootstrap + FontAwesome + Router
-#### [NEW] `src/App.vue` - Layout chính với AppHeader + router-view
+### 3.2. Phân hệ Độc giả (Client)
+- **Trang chủ:** Liệt kê sách, tìm kiếm theo tên và lọc theo danh mục.
+- **Chi tiết sách:** Xem thông tin chi tiết và số lượng còn lại.
+- **Đăng ký mượn sách:**
+  - Nếu đã có tài khoản: Gửi yêu cầu mượn trực tiếp.
+  - Nếu chưa có tài khoản: Nhập thông tin (Email) -> Nhận mã xác nhận (OTP) qua Email -> Nhập mã vào hệ thống -> Tạo đơn mượn và tự động lưu thông tin độc giả.
 
-**Services (src/services/):**
-#### [NEW] `api.service.js` - Axios factory (giống contactbook)
-#### [NEW] `sach.service.js`, `docgia.service.js`, `nhaxuatban.service.js`, `muonsach.service.js`, `nhanvien.service.js`
+---
 
-**Components (src/components/):**
-#### [NEW] `AppHeader.vue` - Navigation bar (Trang chủ, Sách, Độc giả, NXB, Mượn sách)
-#### [NEW] `InputSearch.vue` - Component tìm kiếm
-#### [NEW] `SachList.vue`, `SachCard.vue`, `SachForm.vue`
-#### [NEW] `DocGiaList.vue`, `DocGiaCard.vue`, `DocGiaForm.vue`
-#### [NEW] `NhaXuatBanList.vue`, `NhaXuatBanForm.vue`
-#### [NEW] `MuonSachList.vue`, `MuonSachForm.vue`
+## 4. Các bước triển khai ưu tiên
 
-**Views (src/views/):**
-#### [NEW] `HomePage.vue` - Trang chủ (hiển thị sách mới, thống kê)
-#### [NEW] `SachBook.vue`, `SachAdd.vue`, `SachEdit.vue` - Quản lý sách
-#### [NEW] `DocGiaBook.vue`, `DocGiaAdd.vue`, `DocGiaEdit.vue` - Quản lý độc giả
-#### [NEW] `NhaXuatBanBook.vue`, `NhaXuatBanAdd.vue`, `NhaXuatBanEdit.vue` - Quản lý NXB
-#### [NEW] `MuonSachBook.vue`, `MuonSachAdd.vue`, `MuonSachEdit.vue` - Theo dõi mượn
-#### [NEW] `LoginView.vue` - Đăng nhập admin
-#### [NEW] `NotFound.vue` - Trang 404
+### Giai đoạn 1: Chuẩn hóa Backend (Tuần 1)
+- [ ] Cập nhật các Model/Service để hỗ trợ đầy đủ các thuộc tính trong báo cáo.
+- [ ] Implement logic quản lý 5 trạng thái của `muonsach`.
+- [ ] Setup thư viện `nodemailer` để gửi mail xác nhận và thông báo trễ hạn.
+- [ ] Viết API cho quy trình xác thực OTP email.
 
-**Router (src/router/):**
-#### [NEW] `index.js` - Định tuyến cho tất cả views
+### Giai đoạn 2: Phát triển Frontend (Tuần 2)
+- [ ] **Admin UI:** Hoàn thiện form mượn sách với tính năng tìm kiếm sách và độc giả.
+- [ ] **Admin UI:** Dashboard quản lý đơn mượn với chức năng lọc theo trạng thái.
+- [ ] **Client UI:** Trang chủ với bộ lọc danh mục và ô tìm kiếm.
+- [ ] **Client UI:** Luồng xác thực OTP khi người dùng đăng ký mượn sách lần đầu.
 
-## Database Schema (MongoDB Collections)
+### Giai đoạn 3: Tinh chỉnh & Kiểm thử (Tuần 3)
+- [ ] Ràng buộc dữ liệu: `NgayMuon` < `NgayTra`, số lượng sách > 0 mới được mượn.
+- [ ] Kiểm tra tính responsive của giao diện.
+- [ ] Fix bug và hoàn thiện báo cáo cuối cùng.
 
-| Collection | Fields |
-|---|---|
-| `sach` | tên sách, đơn giá, số quyển, năm xuất bản, mã NXB, tác giả |
-| `docgia` | họ tên, ngày sinh, giới tính, địa chỉ, điện thoại |
-| `nhaxuatban` | tên NXB, địa chỉ |
-| `theodoimuonsach` | mã độc giả, mã sách, ngày mượn, ngày trả |
-| `nhanvien` | họ tên, mật khẩu, chức vụ, địa chỉ, số điện thoại |
+---
 
-## Verification Plan
-
-### Automated Tests
-- `npm install` cho cả backend và frontend
-- `npm run start` backend trên port 3000
-- `npm run dev` frontend trên port 3001
-- Test API endpoints qua browser
-
-### Manual Verification
-- Kiểm tra CRUD sách, độc giả, NXB, mượn sách qua giao diện
-- Kiểm tra tìm kiếm sách
-- Kiểm tra đăng nhập admin
+## 5. Danh sách các file cần tạo/chỉnh sửa
+- `backend/app/services/theodoimuonsach.service.js`: Thêm logic trạng thái và xử lý số lượng sách.
+- `backend/app/utils/mailer.util.js`: (Mới) Xử lý gửi email.
+- `frontend/src/views/BorrowBook.vue`: (Mới) Giao diện mượn sách cho người dùng với OTP.
+- `frontend/src/views/admin/BorrowManagement.vue`: (Mới) Giao diện quản lý trạng thái mượn cho Admin.

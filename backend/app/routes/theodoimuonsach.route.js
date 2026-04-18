@@ -1,16 +1,23 @@
 const express = require("express");
 const theodoimuonsach = require("../controllers/theodoimuonsach.controller");
+const auth = require("../controllers/auth.controller");
 
 const router = express.Router();
 
+const staffOnly = [auth.verifyToken, auth.authorize(["Admin", "NhanVien"])];
+
+router.get("/stats", staffOnly, theodoimuonsach.getStatistics);
+router.get("/overdue", staffOnly, theodoimuonsach.getOverdue);
+router.get("/export", staffOnly, theodoimuonsach.exportToExcel);
+
 router.route("/")
-    .get(theodoimuonsach.findAll)
+    .get(auth.verifyToken, theodoimuonsach.findAll)
     .post(theodoimuonsach.create)
-    .delete(theodoimuonsach.deleteAll);
+    .delete(staffOnly, theodoimuonsach.deleteAll);
 
 router.route("/:id")
-    .get(theodoimuonsach.findOne)
-    .put(theodoimuonsach.update)
-    .delete(theodoimuonsach.delete);
+    .get(auth.verifyToken, theodoimuonsach.findOne)
+    .put(staffOnly, theodoimuonsach.update)
+    .delete(staffOnly, theodoimuonsach.delete);
 
 module.exports = router;

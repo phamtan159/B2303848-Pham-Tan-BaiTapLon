@@ -2,6 +2,7 @@
 export default {
   props: {
     modelValue: { type: String, default: "" },
+    placeholder: { type: String, default: "Nhập thông tin cần tìm" },
   },
   emits: ["submit", "update:modelValue"],
   methods: {
@@ -20,7 +21,7 @@ export default {
     <input
       type="text"
       class="form-control"
-      placeholder="Nhập thông tin cần tìm"
+      :placeholder="placeholder"
       :value="modelValue"
       @input="updateModelValue"
       @keyup.enter="submit"

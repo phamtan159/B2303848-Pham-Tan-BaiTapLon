@@ -38,9 +38,14 @@
       <Field name="DienThoai" type="tel" class="form-control" v-model="docGiaLocal.DienThoai" />
       <ErrorMessage name="DienThoai" class="error-feedback" />
     </div>
+    <div class="form-group">
+      <label for="email">Email</label>
+      <Field name="email" type="email" class="form-control" v-model="docGiaLocal.email" />
+      <ErrorMessage name="email" class="error-feedback" />
+    </div>
 
     <div class="form-group">
-      <label for="Password">Mật khẩu (để đăng nhập)</label>
+      <label for="Password">{{ isEditing ? 'Mật khẩu (để thay đổi)' : 'Mật khẩu (để đăng nhập)' }}</label>
       <Field name="Password" type="password" class="form-control" v-model="docGiaLocal.Password" />
       <ErrorMessage name="Password" class="error-feedback" />
     </div>
@@ -61,7 +66,7 @@ import { Form, Field, ErrorMessage } from "vee-validate";
 
 export default {
   components: { Form, Field, ErrorMessage },
-  props: { docgia: { type: Object, required: true } },
+  props: { docgia: { type: Object, required: true }, isEditing: { type: Boolean, default: false } },
   emits: ["submit:docgia", "delete:docgia"],
   data() {
     const docGiaFormSchema = yup.object().shape({
@@ -69,9 +74,15 @@ export default {
       HoLot: yup.string().required("Họ lót phải có giá trị."),
       Ten: yup.string().required("Tên phải có giá trị."),
       NgaySinh: yup.string().required("Ngày sinh phải có giá trị."),
-      DienThoai: yup.string().matches(/((09|03|07|08|05)+([0-9]{8})\b)/g, "Số điện thoại không hợp lệ."),
+      DienThoai: yup.string().matches(/((09|03|07|08|05)+([0-9]{8})\b)/g, "Số điện thoại không hợp lệ.").notRequired(),
+      email: yup.string().email("Email không hợp lệ.").notRequired(),
+      Password: this.isEditing ? yup.string().notRequired() : yup.string(),
     });
-    return { docGiaLocal: { ...this.docgia }, docGiaFormSchema };
+    const docGiaLocal = { ...this.docgia };
+    if (!docGiaLocal.email && docGiaLocal.Email) {
+      docGiaLocal.email = docGiaLocal.Email;
+    }
+    return { docGiaLocal, docGiaFormSchema };
   },
   methods: {
     submitDocGia() { this.$emit("submit:docgia", this.docGiaLocal); },

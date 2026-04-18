@@ -2,7 +2,7 @@
   <div v-if="sach" class="page">
     <h4>Hiệu chỉnh Sách</h4>
     <SachForm :sach="sach" @submit:sach="updateSach" @delete:sach="deleteSach" />
-    <p class="mt-3 text-info">{{ message }}</p>
+    <p v-if="message" class="mt-3" :class="isError ? 'text-danger' : 'text-success'">{{ message }}</p>
   </div>
 </template>
 
@@ -14,7 +14,7 @@ export default {
   components: { SachForm },
   props: { id: { type: String, required: true } },
   data() {
-    return { sach: null, message: "" };
+    return { sach: null, message: "", isError: false };
   },
   methods: {
     async getSach(id) {
@@ -26,8 +26,13 @@ export default {
       try {
         await SachService.update(this.sach._id, data);
         this.message = "Sách được cập nhật thành công.";
+        this.isError = false;
         setTimeout(() => { this.$router.push({ name: "sach.book" }); }, 1000);
-      } catch (e) { console.log(e); }
+      } catch (e) { 
+        console.log(e); 
+        this.message = "Có lỗi xảy ra: " + (e.response?.data?.message || e.message); 
+        this.isError = true;
+      }
     },
     async deleteSach() {
       if (confirm("Bạn muốn xóa Sách này?")) {

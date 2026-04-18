@@ -14,6 +14,7 @@ class DocGiaService {
             Phai: payload.Phai,
             DiaChi: payload.DiaChi,
             DienThoai: payload.DienThoai,
+            email: payload.email || payload.Email, // Chấp nhận cả hai để tương thích ngược
             Password: payload.Password,
         };
         Object.keys(docgia).forEach(
@@ -33,15 +34,18 @@ class DocGiaService {
         return result.value || result;
     }
 
-    async find(filter) {
-        const cursor = await this.DocGia.find(filter);
-        return await cursor.toArray();
+    async find(filter, options = {}) {
+        const { limit = 0, skip = 0 } = options;
+        const cursor = this.DocGia.find(filter, { projection: { Password: 0 } }).limit(limit).skip(skip);
+        const documents = await cursor.toArray();
+        const total = await this.DocGia.countDocuments(filter);
+        return { documents, total };
     }
 
-    async findByName(name) {
+    async findByName(name, options = {}) {
         return await this.find({
             Ten: { $regex: new RegExp(name), $options: "i" },
-        });
+        }, options);
     }
 
     async findById(id) {

@@ -1,7 +1,30 @@
 <template>
   <div class="page">
-    <h4>Thêm mới Mượn sách</h4>
-    <p>Tính năng này sẽ được cập nhật sớm.</p>
-    <router-link :to="{ name: 'muonsach.book' }">Quay lại danh sách</router-link>
+    <h4>Tạo Phiếu Mượn Sách</h4>
+    <MuonSachForm :muonsach="{}" @submit:muonsach="addMuonSach" />
+    <p v-if="message" class="alert mt-2" :class="isError ? 'alert-danger' : 'alert-success'">{{ message }}</p>
   </div>
 </template>
+
+<script>
+import MuonSachForm from "@/components/MuonSachForm.vue";
+import MuonSachService from "@/services/muonsach.service";
+
+export default {
+  components: { MuonSachForm },
+  data() { return { message: "", isError: false }; },
+  methods: {
+    async addMuonSach(data) {
+      try {
+        await MuonSachService.create(data);
+        this.message = "Phiếu mượn được tạo thành công.";
+        this.isError = false;
+      } catch (error) { 
+        console.log(error); 
+        this.message = error.response?.data?.message || "Lỗi khi tạo phiếu mượn.";
+        this.isError = true;
+      }
+    },
+  },
+};
+</script>

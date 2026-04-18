@@ -17,19 +17,89 @@ exports.create = async (req, res, next) => {
 };
 
 exports.findAll = async (req, res, next) => {
-    let documents = [];
+    let result = { documents: [], total: 0 };
     try {
         const sachService = new SachService(MongoDB.client);
-        const { name } = req.query;
-        if (name) {
-            documents = await sachService.findByName(name);
-        } else {
-            documents = await sachService.find({});
+        const { searchText, MaSach, TenSach, NguonGoc, MaNXB, NamXuatBan, DonGiaMin, DonGiaMax, page = 1, limit = 10 } = req.query;
+        const options = {
+            limit: parseInt(limit),
+            skip: (parseInt(page) - 1) * parseInt(limit)
+        };
+        
+        // Xây dựng filter bằng mảng conditions để kết hợp đúng
+        let conditions = [];
+        
+        if (searchText) {
+            const escapedText = searchText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            const regex = { $regex: new RegExp(escapedText), $options: "i" };
+            conditions.push({
+                $or: [
+                    { MaSach: regex },
+                    { TenSach: regex },
+                    { NguonGoc: regex },
+                    { MaNXB: regex },
+                ]
+            });
         }
+        
+        if (MaSach) {
+            const escapedMaSach = MaSach.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            conditions.push({
+                MaSach: { $regex: new RegExp(escapedMaSach, "i") }
+            });
+        }
+        
+        if (TenSach) {
+            const escapedTenSach = TenSach.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            conditions.push({
+                TenSach: { $regex: new RegExp(escapedTenSach, "i") }
+            });
+        }
+        
+        if (NguonGoc) {
+            const escapedNguonGoc = NguonGoc.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            conditions.push({
+                NguonGoc: { $regex: new RegExp(escapedNguonGoc, "i") }
+            });
+        }
+        
+        if (MaNXB) {
+            const escapedMaNXB = MaNXB.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            conditions.push({
+                MaNXB: { $regex: new RegExp(escapedMaNXB, "i") }
+            });
+        }
+        
+        if (NamXuatBan) {
+            conditions.push({
+                NamXuatBan: parseInt(NamXuatBan)
+            });
+        }
+        
+        if (DonGiaMin || DonGiaMax) {
+            let donGiaFilter = {};
+            if (DonGiaMin) donGiaFilter.$gte = parseInt(DonGiaMin);
+            if (DonGiaMax) donGiaFilter.$lte = parseInt(DonGiaMax);
+            conditions.push({
+                DonGia: donGiaFilter
+            });
+        }
+        
+        // Kết hợp tất cả conditions với $and
+        let filter = {};
+        if (conditions.length > 0) {
+            if (conditions.length === 1) {
+                filter = conditions[0];
+            } else {
+                filter = { $and: conditions };
+            }
+        }
+        
+        result = await sachService.find(filter, options);
     } catch (error) {
         return next(new ApiError(500, "An error occurred while retrieving books"));
     }
-    return res.send(documents);
+    return res.send(result);
 };
 
 exports.findOne = async (req, res, next) => {

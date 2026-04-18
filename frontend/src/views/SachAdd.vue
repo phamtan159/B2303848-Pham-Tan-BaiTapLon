@@ -2,7 +2,7 @@
   <div class="page">
     <h4>Thêm mới Sách</h4>
     <SachForm :sach="sach" @submit:sach="createSach" />
-    <p class="mt-3 text-info">{{ message }}</p>
+    <p v-if="message" class="mt-3" :class="isError ? 'text-danger' : 'text-success'">{{ message }}</p>
   </div>
 </template>
 
@@ -16,6 +16,7 @@ export default {
     return {
       sach: { MaSach: "", TenSach: "", DonGia: 0, SoQuyen: 0, NamXuatBan: 2024, MaNXB: "", NguonGoc: "" },
       message: "",
+      isError: false,
     };
   },
   methods: {
@@ -23,8 +24,13 @@ export default {
       try {
         await SachService.create(data);
         this.message = "Sách được thêm mới thành công.";
+        this.isError = false;
         setTimeout(() => { this.$router.push({ name: "sach.book" }); }, 1000);
-      } catch (e) { console.log(e); this.message = "Có lỗi xảy ra."; }
+      } catch (e) { 
+        console.log(e); 
+        this.message = "Có lỗi xảy ra: " + (e.response?.data?.message || e.message); 
+        this.isError = true;
+      }
     },
   },
 };

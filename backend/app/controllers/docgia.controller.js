@@ -20,19 +20,113 @@ exports.create = async (req, res, next) => {
 };
 
 exports.findAll = async (req, res, next) => {
-    let documents = [];
+    let result = { documents: [], total: 0 };
     try {
         const docGiaService = new DocGiaService(MongoDB.client);
-        const { name } = req.query;
-        if (name) {
-            documents = await docGiaService.findByName(name);
-        } else {
-            documents = await docGiaService.find({});
+        const { 
+            searchText, 
+            name, 
+            diachi, 
+            phone, 
+            email,
+            Email,
+            madocgia,
+            phai,
+            page = 1, 
+            limit = 10 
+        } = req.query;
+
+        const options = {
+            limit: parseInt(limit),
+            skip: (parseInt(page) - 1) * parseInt(limit)
+        };
+
+        // Xây dựng filter bằng mảng conditions để kết hợp đúng
+        let conditions = [];
+
+        // 1. Nếu có searchText (Tìm kiếm chung trên nhiều trường)
+        if (searchText) {
+            const escapedText = searchText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const regex = { $regex: new RegExp(escapedText), $options: "i" };
+            conditions.push({
+                $or: [
+                    { MaDocGia: regex },
+                    { HoLot: regex },
+                    { Ten: regex },
+                    { DiaChi: regex },
+                    { email: regex },
+                    { Email: regex },
+                    { DienThoai: regex }
+                ]
+            });
+        } 
+        
+        // 2. Các filter riêng biệt (Tìm kiếm chi tiết)
+        if (madocgia) {
+            const escapedMa = madocgia.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            conditions.push({
+                MaDocGia: { $regex: new RegExp(escapedMa), $options: "i" }
+            });
         }
+        
+        if (name) {
+            const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const regex = { $regex: new RegExp(escapedName), $options: "i" };
+            conditions.push({
+                $or: [
+                    { HoLot: regex },
+                    { Ten: regex }
+                ]
+            });
+        }
+        
+        if (diachi) {
+            const escapedDiaChi = diachi.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            conditions.push({
+                DiaChi: { $regex: new RegExp(escapedDiaChi), $options: "i" }
+            });
+        }
+        
+        if (email || Email) {
+            const searchEmail = email || Email;
+            const escapedEmail = searchEmail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const regex = { $regex: new RegExp(escapedEmail), $options: "i" };
+            conditions.push({
+                $or: [
+                    { email: regex },
+                    { Email: regex }
+                ]
+            });
+        }
+        
+        if (phone) {
+            const escapedPhone = phone.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            conditions.push({
+                DienThoai: { $regex: new RegExp(escapedPhone), $options: "i" }
+            });
+        }
+        
+        if (phai) {
+            conditions.push({
+                Phai: phai
+            });
+        }
+
+        // Kết hợp tất cả conditions với $and
+        let filter = {};
+        if (conditions.length > 0) {
+            if (conditions.length === 1) {
+                filter = conditions[0];
+            } else {
+                filter = { $and: conditions };
+            }
+        }
+
+        result = await docGiaService.find(filter, options);
     } catch (error) {
         return next(new ApiError(500, "An error occurred while retrieving readers"));
     }
-    return res.send(documents);
+    return res.send(result);
 };
 
 exports.findOne = async (req, res, next) => {
@@ -83,10 +177,10 @@ exports.login = async (req, res, next) => {
     try {
         const docGiaService = new DocGiaService(MongoDB.client);
         const user = await docGiaService.find({ MaDocGia, Password });
-        if (user.length === 0) {
+        if (user.documents.length === 0) {
             return next(new ApiError(401, "Invalid ID or Password"));
         }
-        return res.send(user[0]);
+        return res.send(user.documents[0]);
     } catch (error) {
         return next(new ApiError(500, "An error occurred during login"));
     }

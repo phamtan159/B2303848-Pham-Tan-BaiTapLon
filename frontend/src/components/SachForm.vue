@@ -26,11 +26,6 @@
       <ErrorMessage name="NamXuatBan" class="error-feedback" />
     </div>
     <div class="form-group">
-      <label for="MaNXB">Mã NXB</label>
-      <Field name="MaNXB" type="text" class="form-control" v-model="sachLocal.MaNXB" />
-      <ErrorMessage name="MaNXB" class="error-feedback" />
-    </div>
-    <div class="form-group">
       <label for="NguonGoc">Tác giả</label>
       <Field name="NguonGoc" type="text" class="form-control" v-model="sachLocal.NguonGoc" />
       <ErrorMessage name="NguonGoc" class="error-feedback" />
@@ -61,7 +56,6 @@ export default {
       DonGia: yup.number().required("Đơn giá phải có giá trị."),
       SoQuyen: yup.number().required("Số quyển phải có giá trị."),
       NamXuatBan: yup.number().required("Năm XB phải có giá trị."),
-      MaNXB: yup.string().required("Mã NXB phải có giá trị."),
     });
     return {
       sachLocal: { ...this.sach },

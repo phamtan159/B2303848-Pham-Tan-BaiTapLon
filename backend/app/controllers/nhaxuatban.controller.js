@@ -17,19 +17,41 @@ exports.create = async (req, res, next) => {
 };
 
 exports.findAll = async (req, res, next) => {
-    let documents = [];
+    let result = { documents: [], total: 0 };
     try {
         const nxbService = new NhaXuatBanService(MongoDB.client);
-        const { name } = req.query;
-        if (name) {
-            documents = await nxbService.findByName(name);
-        } else {
-            documents = await nxbService.find({});
+        const { searchText, name, MaNXB, TenNXB, DiaChi, page = 1, limit = 10 } = req.query;
+        const queryText = searchText || name;
+        const options = {
+            limit: parseInt(limit),
+            skip: (parseInt(page) - 1) * parseInt(limit)
+        };
+
+        const filter = {};
+        if (queryText) {
+            const escapedText = queryText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            const regex = { $regex: new RegExp(escapedText), $options: "i" };
+            filter.$or = [
+                { MaNXB: regex },
+                { TenNXB: regex },
+                { DiaChi: regex },
+            ];
         }
+        if (MaNXB) {
+            filter.MaNXB = { $regex: new RegExp(MaNXB, "i") };
+        }
+        if (TenNXB) {
+            filter.TenNXB = { $regex: new RegExp(TenNXB, "i") };
+        }
+        if (DiaChi) {
+            filter.DiaChi = { $regex: new RegExp(DiaChi, "i") };
+        }
+
+        result = await nxbService.find(filter, options);
     } catch (error) {
         return next(new ApiError(500, "An error occurred while retrieving publishers"));
     }
-    return res.send(documents);
+    return res.send(result);
 };
 
 exports.findOne = async (req, res, next) => {
