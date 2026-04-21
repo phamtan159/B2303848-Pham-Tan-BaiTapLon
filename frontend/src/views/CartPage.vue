@@ -234,8 +234,8 @@ export default {
 
     // Kiểm tra đăng nhập
     const loginResponse = JSON.parse(localStorage.getItem("user"));
-    if (loginResponse && loginResponse.user && (loginResponse.role === "reader" || loginResponse.user.role === "DocGia")) {
-      this.loggedInUser = loginResponse.user;
+    if (loginResponse && loginResponse.MaDocGia) {
+      this.loggedInUser = loginResponse;
     }
 
     // Lắng nghe thay đổi giỏ hàng

@@ -14,6 +14,11 @@
           <span v-if="cartCount > 0" class="badge bg-danger cart-badge">{{ cartCount }}</span>
         </router-link>
       </li>
+      <li class="nav-item" v-if="!isAdmin && user">
+        <router-link :to="{ name: 'muonsach.book' }" class="nav-link">
+          Lịch sử mượn <i class="fas fa-history"></i>
+        </router-link>
+      </li>
       <li class="nav-item" v-if="isAdmin">
         <router-link :to="{ name: 'docgia.book' }" class="nav-link">
           Độc giả <i class="fas fa-users"></i>
@@ -32,6 +37,11 @@
       <li class="nav-item" v-if="isAdmin">
         <router-link :to="{ name: 'statistics' }" class="nav-link text-warning">
           Thống kê <i class="fas fa-chart-bar"></i>
+        </router-link>
+      </li>
+      <li class="nav-item" v-if="isAdmin">
+        <router-link :to="{ name: 'chinhsach' }" class="nav-link text-info">
+          Chính sách <i class="fas fa-file-contract"></i>
         </router-link>
       </li>
     </div>
@@ -65,7 +75,7 @@ export default {
   },
   computed: {
     isAdmin() {
-      return this.user && this.user.role === "admin";
+      return this.user && (this.user.role === "admin" || this.user.role === "nhanvien");
     },
   },
   watch: {

@@ -217,15 +217,14 @@ export default {
   mounted() {
     // Kiểm tra đăng nhập
     const loginResponse = JSON.parse(localStorage.getItem("user"));
-    if (loginResponse && loginResponse.user && (loginResponse.role === "reader" || loginResponse.user.role === "DocGia")) {
-      const user = loginResponse.user;
-      this.loggedInUser = user;
+    if (loginResponse && loginResponse.MaDocGia) {
+      this.loggedInUser = loginResponse;
       this.form = {
         ...this.form,
-        MaDocGia: user.MaDocGia,
-        email: user.email || user.Email,
-        HoLot: user.HoLot,
-        Ten: user.Ten
+        MaDocGia: loginResponse.MaDocGia,
+        email: loginResponse.email,
+        HoLot: loginResponse.HoLot,
+        Ten: loginResponse.Ten
       };
       this.step = 3; // Nhảy thẳng đến bước xác nhận mượn
     }

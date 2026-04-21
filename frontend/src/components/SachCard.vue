@@ -7,6 +7,7 @@
     <div><strong>Tên sách:</strong> {{ sach.TenSach }}</div>
     <div><strong>Tác giả:</strong> {{ sach.NguonGoc }}</div>
     <div><strong>NXB:</strong> {{ sach.MaNXB }}</div>
+    <div><strong>Năm xuất bản:</strong> {{ sach.NamXuatBan }}</div>
     <div><strong>Giá tiền:</strong> {{ sach.DonGia }}</div>
     <div><strong>Số lượng:</strong> {{ sach.SoQuyen }}</div>
     <div class="mt-3 text-center" v-if="!isAdmin">

@@ -103,6 +103,12 @@ const routes = [
         meta: { requiresAuth: true, role: 'admin' }
     },
     {
+        path: "/chinhsach",
+        name: "chinhsach",
+        component: () => import("@/views/ChinhSach.vue"),
+        meta: { requiresAuth: true, role: 'admin' }
+    },
+    {
         path: "/cart",
         name: "cart",
         component: () => import("@/views/CartPage.vue"),

@@ -40,7 +40,8 @@ exports.loginDocGia = async (req, res, next) => {
         if (!user || user.Password !== Password) {
             return next(new ApiError(401, "Sai mã độc giả hoặc mật khẩu"));
         }
-        const token = jwt.sign({ id: user._id, role: "DocGia" }, SECRET_KEY, { expiresIn: '8h' });
+        const userRole = "docgia";  // Chuẩn hóa thành chữ thường
+        const token = jwt.sign({ id: user._id, role: userRole }, SECRET_KEY, { expiresIn: '8h' });
         return res.send({ 
             token, 
             user: { 
@@ -49,7 +50,7 @@ exports.loginDocGia = async (req, res, next) => {
                 HoLot: user.HoLot, 
                 Ten: user.Ten,
                 email: user.email || user.Email,
-                role: "DocGia"
+                role: userRole
             } 
         });
     } catch (e) {

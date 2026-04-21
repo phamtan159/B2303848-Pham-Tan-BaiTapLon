@@ -28,6 +28,8 @@
         <option value="Đã trả">Đã trả</option>
         <option value="Trễ hạn">Trễ hạn</option>
         <option value="Đã hủy">Đã hủy</option>
+        <option value="Báo mất">Báo mất</option>
+        <option value="Mất sách">Mất sách</option>
       </Field>
       <ErrorMessage name="TrangThai" class="error-feedback text-danger" />
     </div>

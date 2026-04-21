@@ -41,7 +41,7 @@ export default {
           HoLot: response.user.HoLot,
           Ten: response.user.Ten,
           email: response.user.email,
-          role: response.user.role || "DocGia"
+          role: response.user.role || "docgia"
         }));
         this.$router.push({ name: "home" });
         alert("Đăng nhập Độc giả thành công!");

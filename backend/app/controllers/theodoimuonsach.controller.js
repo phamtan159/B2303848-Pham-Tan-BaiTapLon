@@ -103,6 +103,39 @@ exports.update = async (req, res, next) => {
     }
 };
 
+exports.reportLost = async (req, res, next) => {
+    try {
+        const { ObjectId } = require("mongodb");
+        const theoDoiService = new TheoDoiMuonSachService(MongoDB.client);
+        
+        // Lấy phiếu mượn từ database
+        const record = await theoDoiService.findById(req.params.id);
+        if (!record) {
+            return next(new ApiError(404, "Phiếu mượn không tồn tại"));
+        }
+
+        // Nếu là độc giả, kiểm tra xem phiếu mượn này có thuộc về họ không
+        if (req.user.role === "docgia") {
+            const docGiaService = new DocGiaService(MongoDB.client);
+            // Tìm độc giả theo ObjectId từ JWT
+            const docGia = await docGiaService.findById(req.user.id);
+            
+            // Kiểm tra nếu MaDocGia không khớp
+            if (!docGia || docGia.MaDocGia !== record.MaDocGia) {
+                return next(new ApiError(403, "Bạn chỉ có thể báo mất sách của chính mình"));
+            }
+        }
+
+        // Update trạng thái thành "Báo mất"
+        await theoDoiService.update(req.params.id, { TrangThai: "Báo mất" });
+        
+        return res.send({ message: "Đã báo mất sách thành công. Vui lòng chờ quản trị viên xử lý." });
+    } catch (error) {
+        console.error("Error in reportLost:", error);
+        return next(new ApiError(500, "Lỗi khi báo mất sách: " + error.message));
+    }
+};
+
 exports.delete = async (req, res, next) => {
     try {
         const theoDoiService = new TheoDoiMuonSachService(MongoDB.client);
@@ -162,5 +195,18 @@ exports.exportToExcel = async (req, res, next) => {
         return res.send(buf);
     } catch (error) {
         return next(new ApiError(500, "Error exporting data"));
+    }
+};
+
+exports.markOverdue = async (req, res, next) => {
+    try {
+        const theoDoiService = new TheoDoiMuonSachService(MongoDB.client);
+        const result = await theoDoiService.updateOverdueBooks();
+        return res.send({
+            message: `Đã cập nhật ${result.modifiedCount} sách thành trạng thái Trễ hạn`,
+            modifiedCount: result.modifiedCount
+        });
+    } catch (error) {
+        return next(new ApiError(500, "Error marking overdue books"));
     }
 };

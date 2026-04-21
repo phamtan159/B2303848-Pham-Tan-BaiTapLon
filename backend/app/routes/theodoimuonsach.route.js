@@ -8,7 +8,11 @@ const staffOnly = [auth.verifyToken, auth.authorize(["Admin", "NhanVien"])];
 
 router.get("/stats", staffOnly, theodoimuonsach.getStatistics);
 router.get("/overdue", staffOnly, theodoimuonsach.getOverdue);
+router.post("/mark-overdue", staffOnly, theodoimuonsach.markOverdue);
 router.get("/export", staffOnly, theodoimuonsach.exportToExcel);
+
+// Endpoint riêng cho báo mất sách - cho phép độc giả báo mất sách của mình
+router.post("/:id/report-lost", auth.verifyToken, theodoimuonsach.reportLost);
 
 router.route("/")
     .get(auth.verifyToken, theodoimuonsach.findAll)

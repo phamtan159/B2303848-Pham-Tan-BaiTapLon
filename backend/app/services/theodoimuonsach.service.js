@@ -13,7 +13,7 @@ class TheoDoiMuonSachService {
             MaSach: payload.MaSach,
             NgayMuon: payload.NgayMuon,
             NgayTra: payload.NgayTra,
-            TrangThai: payload.TrangThai, // 'Chờ xác nhận', 'Đã mượn', 'Đã trả', 'Trễ hạn', 'Đã hủy'
+            TrangThai: payload.TrangThai, // 'Chờ xác nhận', 'Đã mượn', 'Đã trả', 'Trễ hạn', 'Đã hủy', 'Báo mất', 'Mất sách'
         };
         Object.keys(theoDoi).forEach(
             (key) => theoDoi[key] === undefined && delete theoDoi[key]
@@ -244,6 +244,29 @@ class TheoDoiMuonSachService {
                 }
             }
         ]).toArray();
+    }
+
+    async updateOverdueBooks() {
+        const today = new Date().toISOString().split('T')[0];
+        
+        const result = await this.TheoDoi.updateMany(
+            {
+                $and: [
+                    {
+                        $or: [
+                            { NgayTra: { $exists: false } },
+                            { NgayTra: "" },
+                            { NgayTra: null }
+                        ]
+                    },
+                    { NgayMuon: { $lt: today } },
+                    { TrangThai: "Đã mượn" }
+                ]
+            },
+            { $set: { TrangThai: "Trễ hạn" } }
+        );
+        
+        return result;
     }
 }
 
