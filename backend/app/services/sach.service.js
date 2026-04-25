@@ -14,6 +14,7 @@ class SachService {
             NamXuatBan: payload.NamXuatBan,
             MaNXB: payload.MaNXB,
             NguonGoc: payload.NguonGoc,
+            HinhAnh: payload.HinhAnh,
         };
         // Remove undefined fields
         Object.keys(sach).forEach(

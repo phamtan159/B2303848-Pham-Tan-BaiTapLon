@@ -7,7 +7,6 @@ const nhaxuatbanRouter = require("./app/routes/nhaxuatban.route");
 const theoDoiRouter = require("./app/routes/theodoimuonsach.route");
 const nhanvienRouter = require("./app/routes/nhanvien.route");
 const authRouter = require("./app/routes/auth.route");
-const chinhSachRouter = require("./app/routes/chinhsach.route");
 
 const app = express();
 
@@ -24,7 +23,6 @@ app.use("/api/nhaxuatban", nhaxuatbanRouter);
 app.use("/api/muonsach", theoDoiRouter);
 app.use("/api/nhanvien", nhanvienRouter);
 app.use("/api/auth", authRouter);
-app.use("/api/chinhsach", chinhSachRouter);
 
 // handle 404 response
 app.use((req, res, next) => {

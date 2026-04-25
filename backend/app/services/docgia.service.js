@@ -16,6 +16,7 @@ class DocGiaService {
             DienThoai: payload.DienThoai,
             email: payload.email || payload.Email, // Chấp nhận cả hai để tương thích ngược
             Password: payload.Password,
+            TrangThai: payload.TrangThai || "Hoạt động", // 'Hoạt động' hoặc 'Bị chặn'
         };
         Object.keys(docgia).forEach(
             (key) => docgia[key] === undefined && delete docgia[key]

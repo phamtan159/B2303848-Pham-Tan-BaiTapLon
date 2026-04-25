@@ -36,38 +36,71 @@
         </div>
 
         <div v-if="step === 3">
-          <h5>Hoàn tất đơn mượn</h5>
-          <div class="card p-3 mb-3 bg-light">
-            <p>Sách đang chọn: <b>{{ sachName || 'Đang tải...' }}</b></p>
-            <p>Ngày mượn: <b>{{ new Date().toLocaleDateString('vi-VN') }}</b></p>
+          <h5 class="fw-bold mb-4">Hoàn tất đơn mượn</h5>
+          <div class="card p-4 mb-4 border-0 shadow-sm bg-white rounded-4">
+            <div class="d-flex align-items-center gap-4">
+              <div class="book-preview-wrapper shadow-sm rounded-3 overflow-hidden bg-light">
+                <img v-if="sachImage" :src="sachImage" :alt="sachName" class="book-preview-img" />
+                <div v-else class="h-100 d-flex align-items-center justify-content-center text-primary">
+                  <i class="fas fa-book fa-2x"></i>
+                </div>
+              </div>
+              <div>
+                <span class="badge bg-primary-soft text-primary mb-2">Sách đang chọn</span>
+                <h4 class="mb-1 fw-bold text-dark">{{ sachName || 'Đang tải...' }}</h4>
+                <p class="mb-0 text-muted small"><i class="fas fa-calendar-alt me-1"></i> Ngày mượn: <b>{{ new Date().toLocaleDateString('vi-VN') }}</b></p>
+              </div>
+            </div>
             
+            <hr class="my-4 opacity-10">
+
             <div class="mb-3">
-              <label class="form-label text-primary font-weight-bold">Ngày bạn sẽ trả sách <span class="text-danger">*</span></label>
-              <input type="date" v-model="form.NgayTra" class="form-control" :min="minDate" required @change="validateNgayTra" />
-              <small v-if="ngayTraError" class="text-danger">{{ ngayTraError }}</small>
-              <small v-else class="text-muted">Vui lòng nêu rõ ngày bạn dự kiến sẽ trả sách (phải sau ngày hôm nay).</small>
+              <label class="form-label fw-bold text-dark mb-3">Ngày bạn sẽ trả sách <span class="text-danger">*</span></label>
+              <div class="input-group input-group-lg">
+                <span class="input-group-text bg-white border-end-0 text-muted"><i class="fas fa-calendar-check"></i></span>
+                <input type="date" v-model="form.NgayTra" class="form-control border-start-0 ps-0" :min="minDate" required @change="validateNgayTra" />
+              </div>
+              <div v-if="ngayTraError" class="mt-2 text-danger small d-flex align-items-center">
+                <i class="fas fa-exclamation-circle me-1"></i> {{ ngayTraError }}
+              </div>
+              <div v-else class="mt-2 text-muted small">
+                Chọn ngày bạn dự kiến sẽ trả sách (phải sau ngày hôm nay).
+              </div>
             </div>
           </div>
           
-          <div class="text-center">
-            <button @click="confirmBorrow" class="btn btn-success btn-lg" :disabled="loading || !form.NgayTra || !!ngayTraError">
-              Xác nhận mượn sách
+          <div class="text-center mt-4">
+            <button @click="confirmBorrow" class="btn btn-primary btn-lg px-5 py-3 rounded-pill shadow-sm" :disabled="loading || !form.NgayTra || !!ngayTraError">
+              <i class="fas fa-check-circle me-2"></i> Xác nhận mượn sách
             </button>
-            <button v-if="!loggedInUser" @click="step = 1" class="btn btn-link">Quay lại</button>
+            <div class="mt-3">
+              <button v-if="!loggedInUser" @click="step = 1" class="btn btn-link text-muted text-decoration-none">
+                <i class="fas fa-arrow-left me-1"></i> Quay lại
+              </button>
+            </div>
           </div>
         </div>
 
-        <div v-if="step === 4" class="text-center">
-          <div class="alert alert-success">
-            <h4>Đăng ký thành công! <i class="fas fa-check-circle"></i></h4>
-            <p>Đơn mượn của bạn đang ở trạng thái <b>Chờ xác nhận</b>.</p>
-            <p>Vui lòng kiểm tra email thường xuyên để nhận thông báo.</p>
+        <div v-if="step === 4" class="text-center py-5">
+          <div class="mb-4">
+            <div class="success-icon bg-success text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-4">
+              <i class="fas fa-check fa-3x"></i>
+            </div>
+            <h2 class="fw-bold">Đăng ký thành công!</h2>
+            <p class="text-muted lead">Đơn mượn của bạn đang ở trạng thái <b>Chờ xác nhận</b>.</p>
           </div>
-          <router-link to="/sach" class="btn btn-primary">Quay về danh mục sách</router-link>
+          
+          <div class="card bg-light border-0 rounded-4 p-4 mb-4">
+            <p class="mb-0 text-secondary">Chúng tôi đã nhận được yêu cầu mượn sách của bạn. Vui lòng kiểm tra email thường xuyên để nhận thông báo mới nhất từ thư viện.</p>
+          </div>
+
+          <router-link to="/sach" class="btn btn-primary btn-lg px-5 py-3 rounded-pill shadow-sm">
+            Quay về danh mục sách
+          </router-link>
         </div>
 
-        <div v-if="message" class="alert mt-3" :class="isError ? 'alert-danger' : 'alert-info'">
-          {{ message }}
+        <div v-if="message" class="alert mt-4 border-0 rounded-3 shadow-sm" :class="isError ? 'alert-danger' : 'alert-info'">
+          <i class="fas" :class="isError ? 'fa-exclamation-triangle' : 'fa-info-circle'"></i> {{ message }}
         </div>
       </div>
     </div>
@@ -104,6 +137,7 @@ export default {
       otp: "",
       sachId: this.$route.query.MaSach,
       sachName: "",
+      sachImage: "",
       loading: false,
       message: "",
       isError: false,
@@ -210,6 +244,7 @@ export default {
         const response = await SachService.getAll({ MaSach: this.sachId });
         if (response.documents.length > 0) {
           this.sachName = response.documents[0].TenSach;
+          this.sachImage = response.documents[0].HinhAnh;
         }
       } catch (e) { console.log(e); }
     }
@@ -237,3 +272,41 @@ export default {
   }
 };
 </script>
+
+<style scoped>
+.book-preview-wrapper {
+  width: 80px;
+  height: 110px;
+  flex-shrink: 0;
+}
+
+.book-preview-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.bg-primary-soft {
+  background-color: rgba(99, 102, 241, 0.1);
+}
+
+.success-icon {
+  width: 100px;
+  height: 100px;
+  box-shadow: 0 10px 25px rgba(25, 135, 84, 0.3);
+}
+
+.opacity-10 {
+  opacity: 0.1;
+}
+
+.shadow-lg-soft {
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.05);
+}
+
+.form-control:focus {
+  border-color: var(--primary);
+  box-shadow: none;
+}
+</style>
+

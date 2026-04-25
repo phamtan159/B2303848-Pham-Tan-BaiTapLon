@@ -208,7 +208,7 @@ class TheoDoiMuonSachService {
         ]).toArray();
     }
 
-    async getOverdueReaders() {
+    async getViolatingReaders() {
         const fourteenDaysAgo = new Date();
         fourteenDaysAgo.setDate(fourteenDaysAgo.getDate() - 14);
         const fourteenDaysAgoStr = fourteenDaysAgo.toISOString().split('T')[0];
@@ -217,11 +217,21 @@ class TheoDoiMuonSachService {
             {
                 $match: {
                     $or: [
-                        { NgayTra: { $exists: false } },
-                        { NgayTra: "" },
-                        { NgayTra: null }
-                    ],
-                    NgayMuon: { $lt: fourteenDaysAgoStr }
+                        {
+                            $and: [
+                                {
+                                    $or: [
+                                        { NgayTra: { $exists: false } },
+                                        { NgayTra: "" },
+                                        { NgayTra: null }
+                                    ]
+                                },
+                                { NgayMuon: { $lt: fourteenDaysAgoStr } }
+                            ]
+                        },
+                        { TrangThai: "Mất sách" },
+                        { TrangThai: "Báo mất" }
+                    ]
                 }
             },
             {
@@ -239,6 +249,7 @@ class TheoDoiMuonSachService {
                     MaDocGia: 1,
                     MaSach: 1,
                     NgayMuon: 1,
+                    TrangThai: 1,
                     HoTen: { $concat: ["$readerInfo.HoLot", " ", "$readerInfo.Ten"] },
                     DienThoai: "$readerInfo.DienThoai"
                 }

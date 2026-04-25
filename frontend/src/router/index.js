@@ -103,9 +103,22 @@ const routes = [
         meta: { requiresAuth: true, role: 'admin' }
     },
     {
-        path: "/chinhsach",
-        name: "chinhsach",
-        component: () => import("@/views/ChinhSach.vue"),
+        path: "/nhaxuatban",
+        name: "nhaxuatban.book",
+        component: () => import("@/views/NhaXuatBanBook.vue"),
+        meta: { requiresAuth: true, role: 'admin' }
+    },
+    {
+        path: "/nhaxuatban/add",
+        name: "nhaxuatban.add",
+        component: () => import("@/views/NhaXuatBanAdd.vue"),
+        meta: { requiresAuth: true, role: 'admin' }
+    },
+    {
+        path: "/nhaxuatban/:id",
+        name: "nhaxuatban.edit",
+        component: () => import("@/views/NhaXuatBanEdit.vue"),
+        props: true,
         meta: { requiresAuth: true, role: 'admin' }
     },
     {

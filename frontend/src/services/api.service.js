@@ -21,11 +21,15 @@ export default (baseURL) => {
     api.interceptors.response.use(
         (response) => response,
         (error) => {
-            if (error.response && (error.response.status === 401 || error.response.status === 403)) {
+            if (error.response && error.response.status === 401) {
+                // Chỉ logout khi token hết hạn hoặc không hợp lệ (401)
                 localStorage.removeItem("user");
-                window.location.href = "/";
-                alert("Phiên đăng nhập đã hết hạn hoặc bạn không có quyền truy cập. Vui lòng đăng nhập lại.");
+                if (window.location.pathname !== "/") {
+                    window.location.href = "/";
+                    alert("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+                }
             }
+            // Với lỗi 403 (Forbidden/Bị chặn), ta để component tự xử lý và hiển thị thông báo lỗi cụ thể từ server
             return Promise.reject(error);
         }
     );

@@ -1,6 +1,11 @@
 const ApiError = require("../api-error");
 const TheoDoiMuonSachService = require("../services/theodoimuonsach.service");
+const SachService = require("../services/sach.service");
+const DocGiaService = require("../services/docgia.service");
 const MongoDB = require("../utils/mongodb.util");
+const mailer = require("../utils/mailer.util");
+const { ObjectId } = require("mongodb");
+const XLSX = require("xlsx");
 
 exports.create = async (req, res, next) => {
     console.log("Creating borrow record with data:", req.body);
@@ -9,7 +14,34 @@ exports.create = async (req, res, next) => {
     }
 
     try {
-        const theoDoiService = new TheoDoiMuonSachService(MongoDB.client);
+        const docGiaService = new DocGiaService(MongoDB.client);
+        const docGia = await docGiaService.find({ MaDocGia: req.body.MaDocGia });
+        
+        if (docGia.documents.length > 0) {
+            const reader = docGia.documents[0];
+            if (reader.TrangThai === "Bị chặn") {
+                return next(new ApiError(403, "Tài khoản của bạn đã bị chặn mượn sách do vi phạm chính sách (mất sách hoặc trễ hạn quá lâu)."));
+            }
+
+            // Kiểm tra xem có đơn mượn nào trễ quá 14 ngày không
+            const theoDoiService = new TheoDoiMuonSachService(MongoDB.client);
+            const fourteenDaysAgo = new Date();
+            fourteenDaysAgo.setDate(fourteenDaysAgo.getDate() - 14);
+            const fourteenDaysAgoStr = fourteenDaysAgo.toISOString().split('T')[0];
+
+            const overdueTooLong = await theoDoiService.find({
+                MaDocGia: req.body.MaDocGia,
+                TrangThai: "Trễ hạn",
+                NgayMuon: { $lt: fourteenDaysAgoStr }
+            });
+
+            if (overdueTooLong.total > 0) {
+                // Tự động chặn luôn nếu phát hiện
+                await docGiaService.update(reader._id, { TrangThai: "Bị chặn" });
+                return next(new ApiError(403, "Tài khoản của bạn đã bị chặn do có sách trễ hạn quá 14 ngày. Vui lòng hoàn trả sách và liên hệ thủ thư để mở lại tài khoản."));
+            }
+        }
+
         const result = await theoDoiService.create(req.body);
         console.log("Borrow record created successfully:", result);
         return res.send(result);
@@ -29,8 +61,8 @@ exports.findAll = async (req, res, next) => {
         const { MaDocGia, MaSach, TrangThai, page = 1, limit = 10 } = req.query;
         
         const filter = {};
-        if (MaDocGia) filter.MaDocGia = MaDocGia;
-        if (MaSach) filter.MaSach = MaSach;
+        if (MaDocGia) filter.MaDocGia = { $regex: MaDocGia, $options: "i" };
+        if (MaSach) filter.MaSach = { $regex: MaSach, $options: "i" };
         if (TrangThai) filter.TrangThai = TrangThai;
 
         const options = {
@@ -57,10 +89,6 @@ exports.findOne = async (req, res, next) => {
     }
 };
 
-const SachService = require("../services/sach.service");
-const DocGiaService = require("../services/docgia.service");
-const mailer = require("../utils/mailer.util");
-
 exports.update = async (req, res, next) => {
     if (Object.keys(req.body).length === 0) {
         return next(new ApiError(400, "Data to update can not be empty"));
@@ -78,14 +106,26 @@ exports.update = async (req, res, next) => {
 
         const document = await theoDoiService.update(req.params.id, req.body);
         
+        // Tự động chặn độc giả nếu trạng thái là 'Mất sách'
+        if (req.body.TrangThai === "Mất sách") {
+            const docGia = await docGiaService.find({ MaDocGia: currentRecord.MaDocGia });
+            if (docGia.documents.length > 0) {
+                await docGiaService.update(docGia.documents[0]._id, { TrangThai: "Bị chặn" });
+                console.log(`Đã tự động chặn độc giả ${currentRecord.MaDocGia} do làm mất sách.`);
+            }
+        }
+
         // Gửi email nếu trạng thái chuyển từ 'Chờ xác nhận' sang 'Đã mượn'
         if (currentRecord.TrangThai === "Chờ xác nhận" && req.body.TrangThai === "Đã mượn") {
             const docGia = await docGiaService.find({ MaDocGia: currentRecord.MaDocGia });
             const sach = await sachService.find({ MaSach: currentRecord.MaSach });
             
-            const userEmail = docGia.documents[0].email || docGia.documents[0].Email;
-            if (docGia.documents.length > 0 && userEmail && sach.documents.length > 0) {
-                await mailer.sendBorrowSuccess(userEmail, sach.documents[0].TenSach);
+            if (docGia.documents.length > 0 && sach.documents.length > 0) {
+                const readerData = docGia.documents[0];
+                const userEmail = readerData.email || readerData.Email;
+                if (userEmail) {
+                    await mailer.sendBorrowSuccess(userEmail, sach.documents[0].TenSach);
+                }
             }
         }
 
@@ -105,7 +145,6 @@ exports.update = async (req, res, next) => {
 
 exports.reportLost = async (req, res, next) => {
     try {
-        const { ObjectId } = require("mongodb");
         const theoDoiService = new TheoDoiMuonSachService(MongoDB.client);
         
         // Lấy phiếu mượn từ database
@@ -172,14 +211,13 @@ exports.getStatistics = async (req, res, next) => {
 exports.getOverdue = async (req, res, next) => {
     try {
         const theoDoiService = new TheoDoiMuonSachService(MongoDB.client);
-        const result = await theoDoiService.getOverdueReaders();
+        const result = await theoDoiService.getViolatingReaders();
         return res.send(result);
     } catch (error) {
         return next(new ApiError(500, "Error retrieving overdue records"));
     }
 };
 
-const XLSX = require("xlsx");
 exports.exportToExcel = async (req, res, next) => {
     try {
         const theoDoiService = new TheoDoiMuonSachService(MongoDB.client);
@@ -198,15 +236,3 @@ exports.exportToExcel = async (req, res, next) => {
     }
 };
 
-exports.markOverdue = async (req, res, next) => {
-    try {
-        const theoDoiService = new TheoDoiMuonSachService(MongoDB.client);
-        const result = await theoDoiService.updateOverdueBooks();
-        return res.send({
-            message: `Đã cập nhật ${result.modifiedCount} sách thành trạng thái Trễ hạn`,
-            modifiedCount: result.modifiedCount
-        });
-    } catch (error) {
-        return next(new ApiError(500, "Error marking overdue books"));
-    }
-};

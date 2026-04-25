@@ -112,6 +112,12 @@ exports.findAll = async (req, res, next) => {
             });
         }
 
+        if (req.query.trangthai) {
+            conditions.push({
+                TrangThai: req.query.trangthai
+            });
+        }
+
         // Kết hợp tất cả conditions với $and
         let filter = {};
         if (conditions.length > 0) {

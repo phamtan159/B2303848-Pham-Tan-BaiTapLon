@@ -14,7 +14,7 @@ export default {
   components: { SachForm },
   data() {
     return {
-      sach: { MaSach: "", TenSach: "", DonGia: 0, SoQuyen: 0, NamXuatBan: 2024, MaNXB: "", NguonGoc: "" },
+      sach: { MaSach: "", TenSach: "", DonGia: 0, SoQuyen: 0, NamXuatBan: 2024, MaNXB: "", NguonGoc: "", HinhAnh: "" },
       message: "",
       isError: false,
     };

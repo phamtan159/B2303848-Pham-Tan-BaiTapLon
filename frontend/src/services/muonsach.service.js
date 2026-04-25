@@ -12,7 +12,6 @@ class MuonSachService {
     async delete(id) { return (await this.api.delete(`/${id}`)).data; }
     async getStats() { return (await this.api.get("/stats")).data; }
     async getOverdue() { return (await this.api.get("/overdue")).data; }
-    async markOverdue() { return (await this.api.post("/mark-overdue")).data; }
     async exportExcel() { return (await this.api.get("/export", { responseType: 'blob' })); }
     async reportLost(id) { return (await this.api.post(`/${id}/report-lost`)).data; }
 }

@@ -1,17 +1,35 @@
 <template>
-  <div class="row">
-    <div class="mt-3 col-md-12">
-      <h4>{{ isAdmin ? 'Quản lý Mượn/Trả Sách' : 'Lịch sử Mượn Sách' }} <i class="fas fa-exchange-alt"></i></h4>
-      
-      <div class="row mb-3 mt-3">
-        <div class="col-md-3" v-if="isAdmin">
-          <input type="text" class="form-control" v-model="filterMaDocGia" placeholder="Tìm theo Mã Độc Giả..." />
+  <div class="muon-sach-page pb-5">
+    <div class="d-flex justify-content-between align-items-center mb-5">
+      <div>
+        <h2 class="fw-bold mb-1"><span class="text-gradient">{{ isAdmin ? 'Quản lý Mượn/Trả Sách' : 'Lịch sử Mượn Sách' }}</span></h2>
+        <p class="text-muted">Theo dõi và quản lý các giao dịch mượn sách</p>
+      </div>
+      <button class="btn btn-primary shadow-sm" @click="goToAddMuonSach" v-if="isAdmin">
+        <i class="fas fa-plus me-2"></i> Tạo phiếu mượn
+      </button>
+    </div>
+
+    <!-- Filters Section -->
+    <div class="card border-0 shadow-sm p-4 rounded-4 mb-5">
+      <div class="row g-3">
+        <div class="col-md-4" v-if="isAdmin">
+          <label class="form-label small fw-bold">Mã Độc Giả</label>
+          <div class="input-group">
+            <span class="input-group-text bg-white border-end-0"><i class="fas fa-user text-muted"></i></span>
+            <input type="text" class="form-control border-start-0 ps-0" v-model="filterMaDocGia" placeholder="Tìm theo độc giả..." />
+          </div>
         </div>
-        <div class="col-md-3">
-          <input type="text" class="form-control" v-model="filterMaSach" placeholder="Tìm theo Mã Sách..." />
+        <div class="col-md-4">
+          <label class="form-label small fw-bold">Mã Sách</label>
+          <div class="input-group">
+            <span class="input-group-text bg-white border-end-0"><i class="fas fa-book text-muted"></i></span>
+            <input type="text" class="form-control border-start-0 ps-0" v-model="filterMaSach" placeholder="Tìm theo mã sách..." />
+          </div>
         </div>
-        <div class="col-md-3">
-          <select class="form-control" v-model="filterTrangThai">
+        <div :class="isAdmin ? 'col-md-4' : 'col-md-8'">
+          <label class="form-label small fw-bold">Trạng thái</label>
+          <select class="form-select border shadow-none" v-model="filterTrangThai">
             <option value="">-- Tất cả trạng thái --</option>
             <option value="Chờ xác nhận">Chờ xác nhận</option>
             <option value="Đã mượn">Đã mượn</option>
@@ -22,77 +40,87 @@
             <option value="Mất sách">Mất sách</option>
           </select>
         </div>
-        <div class="col-md-3 text-end" v-if="isAdmin">
-          <button class="btn btn-success" @click="goToAddMuonSach"><i class="fas fa-plus"></i> Tạo Phiếu</button>
-          <button class="btn btn-warning ms-2" @click="markOverdueBooks" :disabled="markingOverdue">
-            <i class="fas fa-clock"></i> {{ markingOverdue ? 'Đang cập nhật...' : 'Đánh dấu Trễ hạn' }}
-          </button>
-        </div>
       </div>
+    </div>
 
+    <!-- Table Section -->
+    <div class="card border-0 shadow-sm overflow-hidden rounded-4">
       <div class="table-responsive">
-        <table class="table table-bordered table-hover bg-white">
-          <thead class="table-dark">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="bg-light">
             <tr>
-              <th v-if="isAdmin">Mã Độc Giả</th>
-              <th>Mã Sách</th>
+              <th v-if="isAdmin" class="ps-4">Độc giả</th>
+              <th :class="!isAdmin ? 'ps-4' : ''">Mã Sách</th>
               <th>Ngày Mượn</th>
               <th>Ngày Trả</th>
               <th>Trạng thái</th>
-              <th>Hành động</th>
+              <th class="pe-4 text-end">Hành động</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="ms in muonsachs" :key="ms._id">
-              <td v-if="isAdmin">{{ ms.MaDocGia }}</td>
-              <td>{{ ms.MaSach }}</td>
+              <td v-if="isAdmin" class="ps-4">
+                <div class="fw-bold">{{ ms.MaDocGia }}</div>
+              </td>
+              <td :class="!isAdmin ? 'ps-4' : ''">
+                <div class="fw-bold text-primary">{{ ms.MaSach }}</div>
+              </td>
               <td>{{ formatDate(ms.NgayMuon) }}</td>
-              <td>{{ ms.NgayTra ? formatDate(ms.NgayTra) : '-' }}</td>
               <td>
-                <span class="badge" :class="getStatusClass(ms.TrangThai)">{{ ms.TrangThai || 'Đang mượn' }}</span>
+                <span v-if="ms.NgayTra" class="text-muted">{{ formatDate(ms.NgayTra) }}</span>
+                <span v-else class="badge bg-light text-muted fw-normal">Chưa trả</span>
               </td>
               <td>
-                <button v-if="isAdmin && ms.TrangThai === 'Chờ xác nhận'" class="btn btn-sm btn-success me-2 mb-2" @click="approveMuonSach(ms)" :disabled="approvingId === ms._id">
-                  <i class="fas fa-check"></i> Duyệt
-                </button>
-                <button v-if="isAdmin && (ms.TrangThai === 'Đã mượn' || ms.TrangThai === 'Trễ hạn')" class="btn btn-sm btn-info me-2 mb-2" @click="returnMuonSach(ms)" :disabled="returningId === ms._id">
-                  <i class="fas fa-undo"></i> Trả sách
-                </button>
-                <button v-if="isAdmin && ms.TrangThai === 'Báo mất'" class="btn btn-sm btn-danger me-2 mb-2" @click="confirmLost(ms)" :disabled="returningId === ms._id">
-                  <i class="fas fa-exclamation-triangle"></i> Duyệt mất sách
-                </button>
-                <router-link v-if="isAdmin" :to="{ name: 'muonsach.edit', params: { id: ms._id } }">
-                  <button class="btn btn-sm btn-primary me-2 mb-2"><i class="fas fa-edit"></i> Cập nhật</button>
-                </router-link>
-                <button v-if="!isAdmin && (ms.TrangThai === 'Đã mượn' || ms.TrangThai === 'Trễ hạn')" class="btn btn-sm btn-warning me-2 mb-2" @click="reportLost(ms)">
-                  <i class="fas fa-exclamation-circle"></i> Báo mất sách
-                </button>
+                <span class="badge rounded-pill px-3 py-2" :class="getStatusClass(ms.TrangThai)">
+                  {{ ms.TrangThai || 'Đang mượn' }}
+                </span>
+              </td>
+              <td class="pe-4 text-end">
+                <div class="d-flex gap-2 justify-content-end flex-wrap">
+                  <button v-if="isAdmin && ms.TrangThai === 'Chờ xác nhận'" class="btn btn-sm btn-success rounded-3 px-3" @click="approveMuonSach(ms)" :disabled="approvingId === ms._id">
+                    <i class="fas fa-check me-1"></i> Duyệt
+                  </button>
+                  <button v-if="isAdmin && (ms.TrangThai === 'Đã mượn' || ms.TrangThai === 'Trễ hạn')" class="btn btn-sm btn-info text-white rounded-3 px-3" @click="returnMuonSach(ms)" :disabled="returningId === ms._id">
+                    <i class="fas fa-undo me-1"></i> Thu hồi
+                  </button>
+                  <button v-if="isAdmin && ms.TrangThai === 'Báo mất'" class="btn btn-sm btn-danger rounded-3 px-3" @click="confirmLost(ms)" :disabled="returningId === ms._id">
+                    <i class="fas fa-exclamation-triangle me-1"></i> Xác nhận mất
+                  </button>
+                  <router-link v-if="isAdmin" :to="{ name: 'muonsach.edit', params: { id: ms._id } }">
+                    <button class="btn btn-sm btn-outline-primary rounded-3 px-3"><i class="fas fa-edit me-1"></i> Sửa</button>
+                  </router-link>
+                  <button v-if="!isAdmin && (ms.TrangThai === 'Đã mượn' || ms.TrangThai === 'Trễ hạn')" class="btn btn-sm btn-warning text-white rounded-3 px-3" @click="reportLost(ms)">
+                    <i class="fas fa-exclamation-circle me-1"></i> Báo mất
+                  </button>
+                </div>
               </td>
             </tr>
             <tr v-if="muonsachs.length === 0">
-              <td :colspan="isAdmin ? 6 : 5" class="text-center">Bạn chưa có đơn mượn nào.</td>
+              <td :colspan="isAdmin ? 6 : 5" class="text-center py-5 text-muted">
+                <div class="mb-3 opacity-20"><i class="fas fa-folder-open fa-3x"></i></div>
+                <p>Không tìm thấy bản ghi nào phù hợp.</p>
+              </td>
             </tr>
           </tbody>
         </table>
       </div>
+    </div>
 
-      <!-- Pagination -->
-      <div class="mt-3 d-flex justify-content-center align-items-center">
-        <button class="btn btn-outline-secondary btn-sm" :disabled="currentPage <= 1" @click="changePage(currentPage - 1)">
-          <i class="fas fa-chevron-left"></i> Trước
-        </button>
-        <span class="mx-3">Trang {{ currentPage }} / {{ totalPages }}</span>
-        <button class="btn btn-outline-secondary btn-sm" :disabled="currentPage >= totalPages" @click="changePage(currentPage + 1)">
-          Sau <i class="fas fa-chevron-right"></i>
-        </button>
-      </div>
+    <!-- Pagination -->
+    <div class="mt-4 d-flex justify-content-center align-items-center gap-3">
+      <button class="btn btn-outline-primary btn-sm rounded-circle p-2" :disabled="currentPage <= 1" @click="changePage(currentPage - 1)">
+        <i class="fas fa-chevron-left"></i>
+      </button>
+      <span class="fw-bold text-muted small">Trang {{ currentPage }} / {{ totalPages }}</span>
+      <button class="btn btn-outline-primary btn-sm rounded-circle p-2" :disabled="currentPage >= totalPages" @click="changePage(currentPage + 1)">
+        <i class="fas fa-chevron-right"></i>
+      </button>
     </div>
   </div>
 </template>
 
 <script>
 import MuonSachService from "@/services/muonsach.service";
-import ChinhSachService from "@/services/chinhsach.service";
 
 export default {
   data() { 
@@ -108,8 +136,7 @@ export default {
       totalItems: 0,
       limit: 10,
       approvingId: "",
-      returningId: "",
-      markingOverdue: false
+      returningId: ""
     }; 
   },
   watch: {
@@ -133,23 +160,13 @@ export default {
           page: this.currentPage,
           limit: this.limit
         };
-        console.log("Fetching borrow records with params:", params);
         const response = await MuonSachService.getAll(params); 
-        console.log("Borrow records response:", response);
         this.muonsachs = response.documents;
         this.totalItems = response.total;
       } catch (e) { 
         console.log("Error fetching borrow records:", e);
         this.muonsachs = [];
         this.totalItems = 0;
-        // Có thể hiển thị lỗi cho user
-        if (e.response?.status === 403) {
-          alert("Bạn không có quyền truy cập danh sách mượn sách.");
-        } else if (e.response?.status === 401) {
-          alert("Vui lòng đăng nhập lại.");
-        } else {
-          alert("Lỗi khi tải danh sách mượn sách: " + (e.response?.data?.message || e.message));
-        }
       } 
     },
     changePage(page) {
@@ -167,8 +184,7 @@ export default {
         await MuonSachService.update(muonsach._id, { TrangThai: "Đã mượn" });
         this.retrieveMuonSachs();
       } catch (e) {
-        console.log(e);
-        alert("Không thể duyệt đơn mượn. Vui lòng thử lại.");
+        alert("Không thể duyệt đơn mượn.");
       } finally {
         this.approvingId = "";
       }
@@ -182,38 +198,25 @@ export default {
         await MuonSachService.update(muonsach._id, { TrangThai: "Đã trả" });
         this.retrieveMuonSachs();
       } catch (e) {
-        console.log(e);
-        alert("Không thể cập nhật trạng thái trả sách. Vui lòng thử lại.");
+        alert("Không thể cập nhật trạng thái trả sách.");
       } finally {
         this.returningId = "";
       }
     },
     async reportLost(muonsach) {
+      if (!confirm("Bạn đang báo mất sách. Bạn có chắc chắn muốn báo mất sách này không?")) {
+        return;
+      }
       try {
-        let policyMsg = "Bạn đang báo mất sách. Bạn có chắc chắn muốn báo mất sách này không?";
-        try {
-          const policy = await ChinhSachService.getByType("mat-sach");
-          if (policy) {
-            policyMsg = `Chính sách thư viện:\n${policy.NoiDung}\n\nMức phạt: ${policy.MucPhat || 'Liên hệ quản trị viên'}\n\nBạn có đồng ý báo mất sách và chịu trách nhiệm theo chính sách này không?`;
-          }
-        } catch (e) {
-          console.log("Could not fetch policy", e);
-        }
-
-        if (!confirm(policyMsg)) {
-          return;
-        }
-
         await MuonSachService.reportLost(muonsach._id);
-        alert("Đã báo mất sách thành công. Vui lòng chờ quản trị viên xử lý.");
+        alert("Đã báo mất sách thành công.");
         this.retrieveMuonSachs();
       } catch (e) {
-        console.log(e);
-        alert("Lỗi khi báo mất sách: " + (e.response?.data?.message || e.message));
+        alert("Lỗi khi báo mất sách.");
       }
     },
     async confirmLost(muonsach) {
-      if (!confirm(`Xác nhận sách ${muonsach.MaSach} đã bị mất và hoàn tất xử lý?`)) {
+      if (!confirm(`Xác nhận sách ${muonsach.MaSach} đã bị mất?`)) {
         return;
       }
       try {
@@ -221,44 +224,27 @@ export default {
         await MuonSachService.update(muonsach._id, { TrangThai: "Mất sách" });
         this.retrieveMuonSachs();
       } catch (e) {
-        console.log(e);
-        alert("Lỗi khi xử lý mất sách: " + (e.response?.data?.message || e.message));
+        alert("Lỗi khi xử lý mất sách.");
       } finally {
         this.returningId = "";
       }
     },
-    async markOverdueBooks() {
-      if (!confirm("Bạn có chắc muốn cập nhật tất cả sách trễ hạn (quá ngày trả)?")) {
-        return;
-      }
-      try {
-        this.markingOverdue = true;
-        const result = await MuonSachService.markOverdue();
-        alert(`${result.message}`);
-        this.retrieveMuonSachs();
-      } catch (e) {
-        console.log(e);
-        alert("Lỗi khi cập nhật trễ hạn: " + (e.response?.data?.message || e.message));
-      } finally {
-        this.markingOverdue = false;
-      }
-    },
+
     goToAddMuonSach() { this.$router.push({ name: "muonsach.add" }); },
     formatDate(dateStr) {
       if(!dateStr) return "";
-      const ds = new Date(dateStr);
-      return ds.toLocaleDateString("vi-VN");
+      return new Date(dateStr).toLocaleDateString("vi-VN");
     },
     getStatusClass(status) {
       switch(status) {
-        case 'Chờ xác nhận': return 'bg-info text-dark';
-        case 'Đã mượn': return 'bg-primary';
-        case 'Đã trả': return 'bg-success';
-        case 'Trễ hạn': return 'bg-danger';
-        case 'Đã hủy': return 'bg-secondary';
-        case 'Báo mất': return 'bg-warning text-dark';
-        case 'Mất sách': return 'bg-light';
-        default: return 'bg-light text-dark';
+        case 'Chờ xác nhận': return 'bg-info-soft text-info';
+        case 'Đã mượn': return 'bg-primary-soft text-primary';
+        case 'Đã trả': return 'bg-success-soft text-success';
+        case 'Trễ hạn': return 'bg-danger-soft text-danger';
+        case 'Đã hủy': return 'bg-secondary-soft text-muted';
+        case 'Báo mất': return 'bg-warning-soft text-warning';
+        case 'Mất sách': return 'bg-dark-soft text-dark';
+        default: return 'bg-light text-muted';
       }
     }
   },
@@ -267,15 +253,28 @@ export default {
 </script>
 
 <style scoped>
-.table-responsive .btn {
-  padding: 0.5rem 0.75rem;
-  font-size: 0.875rem;
-  line-height: 1.2;
-  white-space: nowrap;
+.bg-info-soft { background-color: rgba(13, 202, 240, 0.1); }
+.bg-primary-soft { background-color: rgba(13, 110, 253, 0.1); }
+.bg-success-soft { background-color: rgba(25, 135, 84, 0.1); }
+.bg-danger-soft { background-color: rgba(220, 53, 69, 0.1); }
+.bg-secondary-soft { background-color: rgba(108, 117, 125, 0.1); }
+.bg-warning-soft { background-color: rgba(255, 193, 7, 0.1); }
+.bg-dark-soft { background-color: rgba(33, 37, 41, 0.1); }
+
+.table thead th {
+  padding: 1rem;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 700;
 }
 
-.table-responsive td {
-  padding: 0.75rem;
-  vertical-align: middle;
+.table tbody td {
+  padding: 1.25rem 1rem;
+}
+
+.badge {
+  font-weight: 600;
+  letter-spacing: 0.3px;
 }
 </style>
